@@ -333,10 +333,50 @@
         let syncTimerId = null;
         let isFetching = false;
         let bannerTimerId = null;
+        let audioCtx = null;
         const pendingGuards = new Map();
+
+        function playDiscoverySound(owner) {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                // 杏奈は少し華やかな高めの和音、隼也は爽やかな上昇アルペジオ
+                const notes = owner === '杏奈'
+                    ? [523.25, 659.25, 783.99, 1046.50] // C5, E5, G5, C6
+                    : [440.00, 554.37, 659.25, 880.00]; // A4, C#5, E5, A5
+
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.48);
+                });
+            } catch (e) {
+                console.error('効果音の再生に失敗しました:', e);
+            }
+        }
 
         function showDiscoveryBanner(owner, itemId) {
             if (owner !== '杏奈' && owner !== '隼也') return;
+
+            playDiscoverySound(owner);
 
             let banner = document.getElementById('discovery-banner');
             if (!banner) {
