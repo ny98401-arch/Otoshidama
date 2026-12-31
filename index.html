@@ -588,6 +588,14 @@
 
                     if (idx < remoteItems.length) {
                         const rawVal = String(remoteItems[idx] || '').replace(/\r?\n/g, '').trim();
+                        // 専用枠で「杏奈専用」「隼也専用」という固定ラベルがそのまま返ってくる場合は、
+                        // 現在のローカル状態（杏奈/隼也/未発見）を上書きしない
+                        if (item.isSpecial && rawVal.includes('専用')) {
+                            if (!item.specialTarget) {
+                                item.specialTarget = rawVal;
+                            }
+                            return;
+                        }
                         const nextOwner = normalizeOwner(rawVal);
                         if (item.owner !== nextOwner) {
                             item.owner = nextOwner;
