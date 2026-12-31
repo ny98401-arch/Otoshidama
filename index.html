@@ -239,7 +239,7 @@
                     キャンセル
                 </button>
                 <button id="confirm-ok" class="flex-1 py-2.5 rounded-xl bg-[#8b1e24] border border-[#c5a059] text-white font-bold text-sm hover:bg-[#6e151a] transition shadow-md">
-                    実行する
+                    OK
                 </button>
             </div>
         </div>
@@ -893,7 +893,13 @@
                     }
                     btn.className = cls;
                     btn.textContent = name;
-                    btn.addEventListener('click', () => setOwner(item.id, name));
+                    btn.addEventListener('click', () => {
+                        if (item.owner === name) return;
+                        const message = name === '未発見'
+                            ? `${item.label} を「未発見」に戻しますか？`
+                            : `${item.label} を「${name}」の発見済にしますか？`;
+                        showConfirm('変更の確認', message, () => setOwner(item.id, name));
+                    });
                     btnGroup.appendChild(btn);
                 });
                 body.appendChild(btnGroup);
