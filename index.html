@@ -768,7 +768,7 @@
                     ? (settings.photoDir.endsWith('/') ? settings.photoDir : `${settings.photoDir}/`)
                     : '';
                 const paddedId = String(item.id).padStart(2, '0');
-                const extensions = ['jpg', 'jpeg', 'png', 'webp'];
+                const extensions = ['jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'webp', 'WEBP'];
                 const fallbackCandidates = folderPrefix
                     ? extensions.map(ext => `${folderPrefix}${paddedId}.${ext}`)
                     : [];
