@@ -55,6 +55,30 @@
             pointer-events: none;
             animation: confetti-fall 1.8s ease-out forwards;
         }
+        @keyframes banner-slide-in {
+            0% {
+                transform: translate(-50%, -140%);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, 0);
+                opacity: 1;
+            }
+        }
+        .discovery-banner {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translate(-50%, -140%);
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        .discovery-banner.is-visible {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
         .found-stamp {
             position: relative;
             display: inline-flex;
@@ -308,7 +332,45 @@
         let confirmCallback = null;
         let syncTimerId = null;
         let isFetching = false;
+        let bannerTimerId = null;
         const pendingGuards = new Map();
+
+        function showDiscoveryBanner(owner, itemId) {
+            if (owner !== '杏奈' && owner !== '隼也') return;
+
+            let banner = document.getElementById('discovery-banner');
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'discovery-banner';
+                banner.className = 'discovery-banner w-[calc(100%-2rem)] max-w-md px-4 py-3 rounded-2xl border-2 border-[#c5a059] shadow-2xl flex items-center justify-center gap-2.5 text-white font-serif-jp font-black text-sm sm:text-base tracking-wide';
+                banner.setAttribute('role', 'status');
+                banner.setAttribute('aria-live', 'polite');
+                document.body.appendChild(banner);
+            }
+
+            const bgClass = owner === '杏奈'
+                ? 'bg-gradient-to-r from-[#9f1239] via-[#be123c] to-[#e11d48]'
+                : 'bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#2563eb]';
+            banner.className = `discovery-banner ${bgClass} w-[calc(100%-2rem)] max-w-md px-4 py-3 rounded-2xl border-2 border-[#c5a059] shadow-2xl flex items-center justify-center gap-2.5 text-white font-serif-jp font-black text-sm sm:text-base tracking-wide`;
+            banner.innerHTML = `
+                <span class="text-lg leading-none">🎉</span>
+                <span>${owner}が${itemId}番を発見しました！</span>
+            `;
+
+            if (bannerTimerId) {
+                clearTimeout(bannerTimerId);
+                bannerTimerId = null;
+            }
+
+            requestAnimationFrame(() => {
+                banner.classList.add('is-visible');
+            });
+
+            bannerTimerId = setTimeout(() => {
+                banner.classList.remove('is-visible');
+                bannerTimerId = null;
+            }, 30000);
+        }
 
         function loadSettings() {
             try {
@@ -798,6 +860,7 @@
             updateScoreboard();
             renderCards();
             fireConfetti(newOwner);
+            showDiscoveryBanner(newOwner, id);
 
             postToGAS(id, newOwner);
         }
