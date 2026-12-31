@@ -456,7 +456,7 @@
 
         function normalizeOwner(val) {
             const s = String(val || '').replace(/\r?\n/g, '').trim();
-            if (!s || s === '未発見') return '未発見';
+            if (!s || s === '未発見' || s.includes('専用')) return '未発見';
             if (s.includes('杏奈')) return '杏奈';
             if (s.includes('隼也')) return '隼也';
             return '未発見';
