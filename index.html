@@ -1,396 +1,3 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>お年玉探し THE FINAL</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: 和モダンなフォント -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Sans JP', sans-serif;
-            background-color: #f6efe2;
-            background-image:
-                radial-gradient(#c5a05933 1px, transparent 1px),
-                radial-gradient(#8b1e2414 1px, #f6efe2 1px);
-            background-size: 28px 28px;
-            background-position: 0 0, 14px 14px;
-            color: #2c241e;
-        }
-        .font-serif-jp {
-            font-family: 'Noto Serif JP', serif;
-        }
-        .gold-border {
-            border: 2px solid #c5a059;
-            box-shadow: 0 4px 18px rgba(94, 17, 22, 0.10), inset 0 0 0 1px rgba(243, 226, 179, 0.5);
-        }
-        .bar-transition {
-            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        @keyframes confetti-fall {
-            0% {
-                transform: translateY(-10vh) rotate(0deg);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(105vh) rotate(720deg);
-                opacity: 0;
-            }
-        }
-        .confetti-piece {
-            position: fixed;
-            top: -10px;
-            z-index: 9999;
-            pointer-events: none;
-            animation: confetti-fall 1.8s ease-out forwards;
-        }
-        @keyframes banner-slide-in {
-            0% {
-                transform: translate(-50%, -140%);
-                opacity: 0;
-            }
-            100% {
-                transform: translate(-50%, 0);
-                opacity: 1;
-            }
-        }
-        .discovery-banner {
-            position: fixed;
-            top: 1rem;
-            left: 50%;
-            transform: translate(-50%, -140%);
-            z-index: 9998;
-            pointer-events: none;
-            opacity: 0;
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
-        }
-        .discovery-banner.is-visible {
-            transform: translate(-50%, 0);
-            opacity: 1;
-        }
-        .found-stamp {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.25rem 0.7rem;
-            border-radius: 0.5rem;
-            border: 2.5px solid currentColor;
-            background-color: rgba(255, 255, 255, 0.22);
-            font-family: 'Noto Serif JP', serif;
-            font-weight: 900;
-            font-size: 1.5rem;
-            letter-spacing: 0.16em;
-            opacity: 0.42;
-            transform: rotate(-16deg);
-            box-shadow: inset 0 0 0 1px currentColor;
-            pointer-events: none;
-        }
-    </style>
-</head>
-<body class="min-h-screen pb-14">
-
-    <!-- ヘッダー -->
-    <header class="relative bg-gradient-to-b from-[#6e1217] via-[#8b1e24] to-[#5e1116] text-[#f3e2b3] border-b-4 border-[#c5a059] shadow-lg overflow-hidden">
-        <div class="max-w-5xl mx-auto px-4 py-5 relative z-10 text-center">
-            <!-- 右上の設定（歯車）ボタン -->
-            <button id="btn-open-settings" title="同期・ゲーム設定" class="absolute top-4 right-3 sm:right-4 p-2.5 rounded-full bg-black/25 hover:bg-black/40 border border-[#c5a059]/70 text-[#f3e2b3] transition active:scale-95 shadow-md flex items-center gap-1.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <span class="hidden sm:inline text-xs font-bold">設定</span>
-            </button>
-
-            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-black/25 border border-[#c5a059]/60 text-xs sm:text-sm text-[#f3e2b3] mb-2">
-                <span>🎍</span>
-                <span class="tracking-widest font-serif-jp">新春特別企画</span>
-                <span>🎍</span>
-            </div>
-            <h1 class="font-serif-jp text-2xl sm:text-4xl font-black tracking-wider drop-shadow-md">
-                お年玉探し THE FINAL
-            </h1>
-        </div>
-    </header>
-
-    <!-- スティッキー スコアボード -->
-    <div class="sticky top-0 z-30 bg-[#faf6ee]/95 backdrop-blur-md border-b-2 border-[#c5a059] shadow-md">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3">
-            <!-- スコア数値 -->
-            <div class="grid grid-cols-3 items-center gap-2 mb-2">
-                <!-- 杏奈 -->
-                <div class="flex flex-col items-start">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-[#e11d48]"></span>
-                        <span class="font-serif-jp font-black text-sm sm:text-base text-[#9f1239]">杏奈</span>
-                        <span id="anna-special-badge" class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#92400e] border border-[#c5a059]/60 font-bold">専用: 済</span>
-                    </div>
-                    <div class="flex items-baseline gap-1 mt-0.5">
-                        <span id="anna-score" class="font-serif-jp text-2xl sm:text-3xl font-black text-[#be123c] leading-none">0</span>
-                        <span class="text-xs font-bold text-[#9f1239]">枚</span>
-                        <span id="anna-percent" class="text-[11px] text-[#786552] font-bold">(0%)</span>
-                    </div>
-                </div>
-
-                <!-- 中央：未発見・全体進捗 -->
-                <div class="flex flex-col items-center text-center">
-                    <span id="regular-total-label" class="text-[10px] sm:text-xs font-bold text-[#786552] tracking-wider">通常枠 60枚中</span>
-                    <div class="flex items-baseline gap-1 bg-[#efe7d6] px-2.5 py-0.5 rounded-full border border-[#c5a059]/50 mt-0.5">
-                        <span class="text-[10px] sm:text-xs text-[#5c4a38]">未発見:</span>
-                        <span id="unfound-score" class="font-serif-jp text-base sm:text-lg font-black text-[#5c4a38]">0</span>
-                        <span class="text-[10px] text-[#5c4a38]">枚</span>
-                    </div>
-                </div>
-
-                <!-- 隼也 -->
-                <div class="flex flex-col items-end">
-                    <div class="flex items-center gap-1.5">
-                        <span id="junya-special-badge" class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#92400e] border border-[#c5a059]/60 font-bold">専用: 済</span>
-                        <span class="font-serif-jp font-black text-sm sm:text-base text-[#1e3a8a]">隼也</span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
-                    </div>
-                    <div class="flex items-baseline gap-1 mt-0.5">
-                        <span id="junya-percent" class="text-[11px] text-[#786552] font-bold">(0%)</span>
-                        <span id="junya-score" class="font-serif-jp text-2xl sm:text-3xl font-black text-[#1e3a8a] leading-none">0</span>
-                        <span class="text-xs font-bold text-[#1e3a8a]">枚</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 綱引き風プログレスバー -->
-            <div class="relative w-full h-4 sm:h-5 bg-[#e5dcc8] rounded-full overflow-hidden border border-[#c5a059] flex shadow-inner">
-                <div id="anna-bar" class="bar-transition h-full bg-gradient-to-r from-[#be123c] to-[#f43f5e]" style="width: 50%"></div>
-                <div id="unfound-bar" class="bar-transition h-full bg-[#d6ccb8]" style="width: 0%"></div>
-                <div id="junya-bar" class="bar-transition h-full bg-gradient-to-l from-[#1e3a8a] to-[#3b82f6]" style="width: 50%"></div>
-                <!-- 中央の50%目印 -->
-                <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white/80 z-10 pointer-events-none"></div>
-            </div>
-
-            <!-- 同期ステータス＆手動更新ボタン -->
-            <div class="flex items-center justify-between gap-2 mt-2 text-[11px] sm:text-xs">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-                    <span id="sync-status-text" class="text-[#5c4a38] font-bold truncate">未設定（ローカルモード）</span>
-                </div>
-                <button id="btn-manual-sync" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#efe7d6] text-[#5e1116] border border-[#c5a059] font-bold transition active:scale-95 shrink-0 flex items-center gap-1 shadow-xs">
-                    <span id="sync-spin-icon">↻</span>
-                    <span>今すぐ更新</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- メインコンテンツ -->
-    <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4">
-        <!-- フィルター＆操作バー -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
-            <!-- フィルタータブ -->
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="filter-tabs">
-                <button data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition shadow-sm bg-[#8b1e24] text-white border border-[#c5a059]">
-                    すべて (<span id="tab-count-all">62</span>)
-                </button>
-                <button data-filter="杏奈" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition shadow-sm bg-white text-[#9f1239] border border-[#fda4af] hover:bg-[#fff1f2]">
-                    杏奈 <span id="tab-count-anna">33</span>
-                </button>
-                <button data-filter="隼也" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition shadow-sm bg-white text-[#1e3a8a] border border-[#93c5fd] hover:bg-[#eff6ff]">
-                    隼也 <span id="tab-count-junya">27</span>
-                </button>
-                <button data-filter="未発見" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition shadow-sm bg-white text-[#5c4a38] border border-[#d6ccb8] hover:bg-[#f5f0e6]">
-                    未発見 <span id="tab-count-unfound">0</span>
-                </button>
-                <button data-filter="special" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition shadow-sm bg-white text-[#854d0e] border border-[#c5a059] hover:bg-[#fefce8]">
-                    専用枠 (<span id="tab-count-special">2</span>)
-                </button>
-            </div>
-        </div>
-
-        <!-- カード一覧 -->
-        <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </main>
-
-    <!-- 非表示の写真アップロード用 input -->
-    <input type="file" id="hidden-file-input" accept="image/*" class="hidden">
-
-    <!-- 画像拡大モーダル -->
-    <div id="image-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true">
-        <button id="close-image-modal" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 text-[#2c241e] font-bold text-lg flex items-center justify-center shadow-lg">✕</button>
-        <img id="modal-preview-img" src="" alt="拡大写真" class="max-w-full max-h-[85vh] rounded-2xl border-2 border-[#c5a059] shadow-2xl object-contain">
-    </div>
-
-    <!-- 確認ダイアログモーダル（alert/confirmの代わり） -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-        <div class="bg-[#faf6ee] gold-border rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center">
-            <div class="text-3xl mb-2">⚠️</div>
-            <h3 id="confirm-title" class="font-serif-jp text-lg font-bold text-[#5e1116] mb-2">確認</h3>
-            <p id="confirm-message" class="text-sm text-[#4a3b2c] mb-5 leading-relaxed"></p>
-            <div class="flex gap-3 justify-center">
-                <button id="confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-white border border-[#d6ccb8] text-[#5c4a38] font-bold text-sm hover:bg-[#f5f0e6] transition">
-                    キャンセル
-                </button>
-                <button id="confirm-ok" class="flex-1 py-2.5 rounded-xl bg-[#8b1e24] border border-[#c5a059] text-white font-bold text-sm hover:bg-[#6e151a] transition shadow-md">
-                    OK
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 同期・ゲーム設定モーダル -->
-    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-        <div class="bg-[#faf6ee] gold-border rounded-2xl max-w-md w-full p-5 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-[#e5dcc8] pb-3 mb-4">
-                <h3 class="font-serif-jp text-lg font-bold text-[#5e1116] flex items-center gap-2">
-                    <span>⚙️</span> 同期・ゲーム設定
-                </h3>
-                <button id="close-settings" class="w-8 h-8 rounded-full bg-[#efe7d6] hover:bg-[#e5d9c0] text-[#5c4a38] font-bold text-sm flex items-center justify-center transition">✕</button>
-            </div>
-
-            <div class="space-y-4 text-left">
-                <div>
-                    <label for="setting-gas-url" class="block text-xs font-bold text-[#5c4a38] mb-1">
-                        GAS ウェブアプリ URL（空欄ならローカルモード）
-                    </label>
-                    <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e]">
-                    <p class="text-[10px] text-[#786552] mt-1">※設定すると2台のスマホでGoogleスプレッドシート経由の自動同期が始まります。</p>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="setting-total-rows" class="block text-xs font-bold text-[#5c4a38] mb-1">合計枠数</label>
-                        <input type="number" id="setting-total-rows" min="1" max="200" value="62" class="w-full px-3 py-2 rounded-xl text-sm bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e] font-bold">
-                    </div>
-                    <div>
-                        <label for="setting-interval" class="block text-xs font-bold text-[#5c4a38] mb-1">自動同期間隔（秒）</label>
-                        <input type="number" id="setting-interval" min="2" max="120" value="5" class="w-full px-3 py-2 rounded-xl text-sm bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e] font-bold">
-                    </div>
-                </div>
-
-                <div>
-                    <label for="setting-locked-rows" class="block text-xs font-bold text-[#5c4a38] mb-1">
-                        ロックする行番号（カンマ区切り）
-                    </label>
-                    <input type="text" id="setting-locked-rows" value="61,62" placeholder="例: 61,62" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e]">
-                    <p class="text-[10px] text-[#786552] mt-1">※専用枠など、誤タップで上書きされたくない番号を指定します。</p>
-                </div>
-
-                <div>
-                    <label for="setting-photo-dir" class="block text-xs font-bold text-[#5c4a38] mb-1">
-                        画像フォルダパス（連番の自動読み込み用）
-                    </label>
-                    <input type="text" id="setting-photo-dir" value="./photos/" placeholder="例: ./photos/ （空欄なら無効）" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e]">
-                    <p class="text-[10px] text-[#786552] mt-1">※GitHubの photos/ に 01.jpg〜70.jpg を置くと、2人のスマホに一斉表示されます。</p>
-                </div>
-            </div>
-
-            <div class="flex gap-3 mt-6">
-                <button id="cancel-settings" class="flex-1 py-2.5 rounded-xl bg-white border border-[#d6ccb8] text-[#5c4a38] font-bold text-sm hover:bg-[#f5f0e6] transition">
-                    キャンセル
-                </button>
-                <button id="save-settings" class="flex-1 py-2.5 rounded-xl bg-[#8b1e24] border border-[#c5a059] text-white font-bold text-sm hover:bg-[#6e151a] transition shadow-md">
-                    保存して反映
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // --- 初期データ（添付CSV「お年玉探し.csv」の全62件） ---
-        const INITIAL_OWNERS_62 = [
-            '杏奈', '杏奈', '杏奈', '隼也', '杏奈', '隼也', '杏奈', '隼也', '杏奈', '杏奈',
-            '杏奈', '隼也', '杏奈', '隼也', '杏奈', '隼也', '隼也', '杏奈', '杏奈', '杏奈',
-            '隼也', '隼也', '杏奈', '隼也', '隼也', '杏奈', '隼也', '隼也', '隼也', '隼也',
-            '杏奈', '杏奈', '隼也', '杏奈', '杏奈', '隼也', '隼也', '杏奈', '杏奈', '杏奈',
-            '杏奈', '隼也', '杏奈', '隼也', '杏奈', '杏奈', '隼也', '隼也', '杏奈', '隼也',
-            '隼也', '杏奈', '杏奈', '杏奈', '隼也', '杏奈', '杏奈', '隼也', '杏奈', '隼也',
-            '杏奈専用', '隼也専用'
-        ];
-
-        const STORAGE_KEY = 'otoshidama_game_data_v1';
-        const SETTINGS_KEY = 'otoshidama_game_settings_v1';
-        const DEFAULT_SETTINGS = {
-            gasUrl: '',
-            totalRows: 62,
-            lockedRows: [61, 62],
-            syncIntervalSec: 5,
-            photoDir: './photos/'
-        };
-
-        let settings = { ...DEFAULT_SETTINGS };
-        let items = [];
-        let currentFilter = 'all';
-        let activeUploadId = null;
-        let confirmCallback = null;
-        let syncTimerId = null;
-        let isFetching = false;
-        let bannerTimerId = null;
-        let audioCtx = null;
-        let hasCompletedInitialSync = false;
-        const pendingGuards = new Map();
-
-        function unlockAudioContext() {
-            try {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
-                if (!audioCtx) {
-                    audioCtx = new AudioContextClass();
-                }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-            } catch (e) {
-                console.error('オーディオの初期化に失敗しました:', e);
-            }
-        }
-
-        function playDiscoverySound(owner) {
-            try {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
-                if (!audioCtx) {
-                    audioCtx = new AudioContextClass();
-                }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-
-                const now = audioCtx.currentTime;
-                // 杏奈は少し華やかな高めの和音、隼也は爽やかな上昇アルペジオ
-                const notes = owner === '杏奈'
-                    ? [523.25, 659.25, 783.99, 1046.50] // C5, E5, G5, C6
-                    : [440.00, 554.37, 659.25, 880.00]; // A4, C#5, E5, A5
-
-                notes.forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-
-                    gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-                    gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.08);
-                    osc.stop(now + idx * 0.08 + 0.48);
-                });
-            } catch (e) {
-                console.error('効果音の再生に失敗しました:', e);
-            }
-        }
-
-        function showDiscoveryBanner(owner, itemId) {
-            if (owner !== '杏奈' && owner !== '隼也') return;
 // ... existing code ... -->
             bannerTimerId = setTimeout(() => {
                 banner.classList.remove('is-visible');
@@ -398,44 +5,53 @@
             }, 30000);
         }
 
-        function showErrorBanner(message) {
-            let banner = document.getElementById('discovery-banner');
-            if (!banner) {
-                banner = document.createElement('div');
-                banner.id = 'discovery-banner';
-                banner.setAttribute('role', 'status');
-                banner.setAttribute('aria-live', 'polite');
-                document.body.appendChild(banner);
+        function showErrorModal(message) {
+            let modal = document.getElementById('error-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'error-modal';
+                modal.className = 'fixed inset-0 z-[10000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4';
+                modal.setAttribute('role', 'alertdialog');
+                modal.setAttribute('aria-modal', 'true');
+                modal.innerHTML = `
+                    <div class="bg-[#fef2f2] border-4 border-[#dc2626] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center">
+                        <div class="text-5xl sm:text-6xl mb-3 leading-none">⚠️</div>
+                        <h3 class="font-serif-jp text-2xl sm:text-3xl font-black text-[#991b1b] mb-3 tracking-wide">送信エラー</h3>
+                        <p id="error-modal-message" class="text-base sm:text-lg font-bold text-[#7f1d1d] mb-6 leading-relaxed"></p>
+                        <button id="error-modal-ok" class="w-full py-3.5 rounded-2xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-black text-base sm:text-lg shadow-lg transition active:scale-95">
+                            閉じる
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                const closeBtn = document.getElementById('error-modal-ok');
+                closeBtn.addEventListener('click', () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                });
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                    }
+                });
             }
 
-            banner.className = 'discovery-banner bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#dc2626] w-[calc(100%-2rem)] max-w-md px-4 py-3 rounded-2xl border-2 border-[#fca5a5] shadow-2xl flex items-center justify-center gap-2 text-white font-bold text-xs sm:text-sm tracking-wide';
-            banner.innerHTML = `
-                <span class="text-base leading-none">⚠️</span>
-                <span>${message}</span>
-            `;
-
-            if (bannerTimerId) {
-                clearTimeout(bannerTimerId);
-                bannerTimerId = null;
+            const msgEl = document.getElementById('error-modal-message');
+            if (msgEl) {
+                msgEl.textContent = message;
             }
-
-            requestAnimationFrame(() => {
-                banner.classList.add('is-visible');
-            });
-
-            bannerTimerId = setTimeout(() => {
-                banner.classList.remove('is-visible');
-                bannerTimerId = null;
-            }, 10000);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function loadSettings() {
 // ... existing code ... -->
             } catch (err) {
                 console.error('GAS送信エラー:', err);
-                const msg = '送信失敗 電波の届く場所で再度ボタンを押してください';
+                const msg = '送信が失敗しました。 電波の届く場所で再度ボタンを押してください。';
                 updateSyncStatus('error', `${msg}（${formatTimeNow()}）`);
-                showErrorBanner(msg);
+                showErrorModal(msg);
             }
         }
 // ... existing code ... -->
