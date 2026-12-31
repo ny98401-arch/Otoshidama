@@ -240,6 +240,14 @@
                     <input type="text" id="setting-locked-rows" value="61,62" placeholder="例: 61,62" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e]">
                     <p class="text-[10px] text-[#786552] mt-1">※専用枠など、誤タップで上書きされたくない番号を指定します。</p>
                 </div>
+
+                <div>
+                    <label for="setting-photo-dir" class="block text-xs font-bold text-[#5c4a38] mb-1">
+                        画像フォルダパス（連番の自動読み込み用）
+                    </label>
+                    <input type="text" id="setting-photo-dir" value="./photos/" placeholder="例: ./photos/ （空欄なら無効）" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-[#c5a059]/70 focus:outline-none focus:ring-2 focus:ring-[#c5a059]/40 text-[#2c241e]">
+                    <p class="text-[10px] text-[#786552] mt-1">※GitHubの photos/ に 01.jpg〜70.jpg を置くと、2人のスマホに一斉表示されます。</p>
+                </div>
             </div>
 
             <div class="flex gap-3 mt-6">
@@ -271,7 +279,8 @@
             gasUrl: '',
             totalRows: 62,
             lockedRows: [61, 62],
-            syncIntervalSec: 5
+            syncIntervalSec: 5,
+            photoDir: './photos/'
         };
 
         let settings = { ...DEFAULT_SETTINGS };
@@ -292,7 +301,8 @@
                         gasUrl: String(parsed.gasUrl || '').trim(),
                         totalRows: Math.max(1, Math.min(200, Number(parsed.totalRows) || 62)),
                         lockedRows: Array.isArray(parsed.lockedRows) ? parsed.lockedRows.map(Number).filter(n => n > 0) : [61, 62],
-                        syncIntervalSec: Math.max(2, Math.min(120, Number(parsed.syncIntervalSec) || 5))
+                        syncIntervalSec: Math.max(2, Math.min(120, Number(parsed.syncIntervalSec) || 5)),
+                        photoDir: parsed.photoDir !== undefined ? String(parsed.photoDir).trim() : './photos/'
                     };
                 }
             } catch (e) {
@@ -607,11 +617,44 @@
                 // 写真エリア
                 const photoArea = document.createElement('div');
                 photoArea.className = 'relative h-40 bg-[#faf6ee] flex items-center justify-center overflow-hidden border-b border-[#efe7d6] cursor-pointer group';
-                if (item.image) {
+
+                const folderPrefix = settings.photoDir
+                    ? (settings.photoDir.endsWith('/') ? settings.photoDir : `${settings.photoDir}/`)
+                    : '';
+                const paddedId = String(item.id).padStart(2, '0');
+                const extensions = ['jpg', 'jpeg', 'png', 'webp'];
+                const fallbackCandidates = folderPrefix
+                    ? extensions.map(ext => `${folderPrefix}${paddedId}.${ext}`)
+                    : [];
+
+                const displaySrc = item.image || (fallbackCandidates.length > 0 ? fallbackCandidates[0] : null);
+
+                if (displaySrc) {
                     const img = document.createElement('img');
-                    img.src = item.image;
+                    img.src = displaySrc;
                     img.alt = `${item.label}の手がかり写真`;
                     img.className = 'w-full h-full object-cover';
+
+                    let candidateIndex = item.image ? -1 : 0;
+                    let resolvedSrc = displaySrc;
+                    let gaveUpAutoPhoto = false;
+
+                    img.addEventListener('error', () => {
+                        if (!item.image && candidateIndex >= 0 && candidateIndex < fallbackCandidates.length - 1) {
+                            candidateIndex += 1;
+                            resolvedSrc = fallbackCandidates[candidateIndex];
+                            img.src = resolvedSrc;
+                            return;
+                        }
+                        gaveUpAutoPhoto = true;
+                        photoArea.innerHTML = `
+                            <div class="text-center text-[#8c7a66] p-3">
+                                <div class="text-2xl mb-1">📷</div>
+                                <p class="text-xs font-bold">タップして写真を登録</p>
+                            </div>
+                        `;
+                    });
+
                     photoArea.appendChild(img);
 
                     const overlay = document.createElement('div');
@@ -621,7 +664,7 @@
                     zoomBtn.textContent = '拡大';
                     zoomBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        openImageModal(item.image);
+                        openImageModal(img.currentSrc || resolvedSrc);
                     });
                     const changeBtn = document.createElement('button');
                     changeBtn.className = 'px-2.5 py-1 rounded-lg bg-white/90 text-[#2c241e] text-[11px] font-bold shadow';
@@ -633,7 +676,13 @@
                     overlay.appendChild(zoomBtn);
                     overlay.appendChild(changeBtn);
                     photoArea.appendChild(overlay);
-                    photoArea.addEventListener('click', () => openImageModal(item.image));
+                    photoArea.addEventListener('click', () => {
+                        if (gaveUpAutoPhoto) {
+                            triggerUpload(item.id);
+                        } else {
+                            openImageModal(img.currentSrc || resolvedSrc);
+                        }
+                    });
                 } else {
                     photoArea.innerHTML = `
                         <div class="text-center text-[#8c7a66] p-3">
@@ -785,6 +834,7 @@
             document.getElementById('setting-total-rows').value = settings.totalRows;
             document.getElementById('setting-locked-rows').value = settings.lockedRows.join(',');
             document.getElementById('setting-interval').value = settings.syncIntervalSec;
+            document.getElementById('setting-photo-dir').value = settings.photoDir ?? './photos/';
             const modal = document.getElementById('settings-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -812,12 +862,14 @@
                 .split(',')
                 .map(s => Number(s.trim()))
                 .filter(n => Number.isInteger(n) && n >= 1 && n <= totalRows);
+            const photoDir = document.getElementById('setting-photo-dir').value.trim();
 
             settings = {
                 gasUrl: url,
                 totalRows: totalRows,
                 lockedRows: lockedRows,
-                syncIntervalSec: intervalSec
+                syncIntervalSec: intervalSec,
+                photoDir: photoDir
             };
             saveSettings();
             loadData();
