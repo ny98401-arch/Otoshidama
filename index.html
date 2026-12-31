@@ -334,7 +334,23 @@
         let isFetching = false;
         let bannerTimerId = null;
         let audioCtx = null;
+        let hasCompletedInitialSync = false;
         const pendingGuards = new Map();
+
+        function unlockAudioContext() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.error('オーディオの初期化に失敗しました:', e);
+            }
+        }
 
         function playDiscoverySound(owner) {
             try {
@@ -564,6 +580,7 @@
 
                 const now = Date.now();
                 let changed = false;
+                let newlyFound = null;
 
                 items.forEach((item, idx) => {
                     const guardUntil = pendingGuards.get(item.id) || 0;
@@ -575,6 +592,9 @@
                         if (item.owner !== nextOwner) {
                             item.owner = nextOwner;
                             changed = true;
+                            if (nextOwner === '杏奈' || nextOwner === '隼也') {
+                                newlyFound = { owner: nextOwner, id: item.id };
+                            }
                         }
                         if (item.isSpecial && rawVal && !item.specialTarget) {
                             item.specialTarget = rawVal;
@@ -586,7 +606,12 @@
                     saveData();
                     updateScoreboard();
                     renderCards();
+                    if (hasCompletedInitialSync && newlyFound) {
+                        fireConfetti(newlyFound.owner);
+                        showDiscoveryBanner(newlyFound.owner, newlyFound.id);
+                    }
                 }
+                hasCompletedInitialSync = true;
                 updateSyncStatus('ok', `最終同期: ${formatTimeNow()}（${settings.syncIntervalSec}秒間隔）`);
             } catch (err) {
                 console.error('GAS同期エラー:', err);
@@ -1045,6 +1070,9 @@
                 fetchFromGAS(false);
             }
         });
+
+        // スマホのブラウザで自動再生制限を解除するため、最初のタップ/クリック時にオーディオを準備する
+        document.addEventListener('pointerdown', unlockAudioContext, { once: true });
 
         window.addEventListener('DOMContentLoaded', () => {
             loadSettings();
