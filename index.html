@@ -698,17 +698,25 @@
                 const body = document.createElement('div');
                 body.className = 'p-3.5 flex flex-col gap-2.5';
 
+                // 専用枠（61番=杏奈専用、62番=隼也専用など）は対象者＋未発見の2ボタンのみ表示
+                const targetName = (item.specialTarget || '').includes('杏奈')
+                    ? '杏奈'
+                    : (item.specialTarget || '').includes('隼也')
+                    ? '隼也'
+                    : null;
+                const buttonOptions = item.isSpecial && targetName
+                    ? [targetName, '未発見']
+                    : ['杏奈', '隼也', '未発見'];
+
                 const btnGroup = document.createElement('div');
-                btnGroup.className = 'grid grid-cols-3 gap-1.5';
-                ['杏奈', '隼也', '未発見'].forEach(name => {
+                btnGroup.className = buttonOptions.length === 2
+                    ? 'grid grid-cols-2 gap-1.5'
+                    : 'grid grid-cols-3 gap-1.5';
+
+                buttonOptions.forEach(name => {
                     const isSelected = item.owner === name;
                     const btn = document.createElement('button');
-                    let cls = 'py-2 rounded-xl text-xs font-bold transition border ';
-                    if (item.isSpecial) {
-                        cls += 'opacity-55 cursor-not-allowed ';
-                    } else {
-                        cls += 'active:scale-95 ';
-                    }
+                    let cls = 'py-2 rounded-xl text-xs font-bold transition border active:scale-95 ';
                     if (name === '杏奈') {
                         cls += isSelected
                             ? 'bg-gradient-to-r from-[#be123c] to-[#e11d48] text-white border-[#c5a059] shadow-sm'
@@ -724,10 +732,7 @@
                     }
                     btn.className = cls;
                     btn.textContent = name;
-                    btn.disabled = item.isSpecial;
-                    if (!item.isSpecial) {
-                        btn.addEventListener('click', () => setOwner(item.id, name));
-                    }
+                    btn.addEventListener('click', () => setOwner(item.id, name));
                     btnGroup.appendChild(btn);
                 });
                 body.appendChild(btnGroup);
@@ -739,7 +744,18 @@
 
         function setOwner(id, newOwner) {
             const target = items.find(i => i.id === id);
-            if (!target || target.isSpecial || target.owner === newOwner) return;
+            if (!target || target.owner === newOwner) return;
+
+            if (target.isSpecial) {
+                const allowedOwner = (target.specialTarget || '').includes('杏奈')
+                    ? '杏奈'
+                    : (target.specialTarget || '').includes('隼也')
+                    ? '隼也'
+                    : null;
+                if (allowedOwner && newOwner !== '未発見' && newOwner !== allowedOwner) {
+                    return;
+                }
+            }
 
             target.owner = newOwner;
             pendingGuards.set(id, Date.now() + 6000);
